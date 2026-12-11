@@ -10,10 +10,10 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 // Un cliente Retrofit por servicio. Las APIs externas usan su propio cliente, separado de los microservicios.
 object RedAlbaLab {
-    // Agrega "Authorization: Bearer <token>" si el gestor inició sesión; el gateway lo exige para gestionar solicitudes.
+    // Agrega "Authorization: Bearer <token>" si hay sesión y la ruta no es pública (ver requiereToken).
     private val interceptorToken = Interceptor { cadena ->
         val token = Sesion.token
-        val peticion = if (token != null) {
+        val peticion = if (token != null && requiereToken(cadena.request().url.encodedPath)) {
             cadena.request().newBuilder().header("Authorization", "Bearer $token").build()
         } else {
             cadena.request()

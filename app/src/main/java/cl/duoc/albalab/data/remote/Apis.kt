@@ -13,6 +13,14 @@ import cl.duoc.albalab.data.remote.dto.SolicitudDto
 import cl.duoc.albalab.data.remote.dto.SolicitudRequestDto
 import cl.duoc.albalab.data.remote.dto.SolicitudUpdateDto
 import cl.duoc.albalab.data.remote.dto.TokenDto
+import cl.duoc.albalab.data.remote.dto.CambioClaveDto
+import cl.duoc.albalab.data.remote.dto.CambioRolDto
+import cl.duoc.albalab.data.remote.dto.PerfilDto
+import cl.duoc.albalab.data.remote.dto.ProductoRequestDto
+import cl.duoc.albalab.data.remote.dto.RecuperarDto
+import cl.duoc.albalab.data.remote.dto.RegistroUsuarioDto
+import cl.duoc.albalab.data.remote.dto.RestablecerDto
+import cl.duoc.albalab.data.remote.dto.UsuarioDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -26,6 +34,42 @@ import retrofit2.http.Path
 interface ApiAlbaLab {
     @POST("auth/login")
     suspend fun login(@Body datos: LoginDto): TokenDto
+
+    @POST("auth/register")
+    suspend fun registrar(@Body datos: RegistroUsuarioDto): UsuarioDto
+
+    @POST("auth/recuperar")
+    suspend fun recuperar(@Body datos: RecuperarDto): Response<Unit>
+
+    @POST("auth/restablecer")
+    suspend fun restablecer(@Body datos: RestablecerDto): Response<Unit>
+
+    @GET("auth/perfil")
+    suspend fun perfil(): UsuarioDto
+
+    @PUT("auth/perfil")
+    suspend fun actualizarPerfil(@Body datos: PerfilDto): UsuarioDto
+
+    @PUT("auth/perfil/password")
+    suspend fun cambiarClave(@Body datos: CambioClaveDto): Response<Unit>
+
+    @GET("auth/usuarios")
+    suspend fun usuarios(): List<UsuarioDto>
+
+    @PATCH("auth/usuarios/{id}/rol")
+    suspend fun cambiarRol(@Path("id") id: Long, @Body datos: CambioRolDto): UsuarioDto
+
+    @GET("solicitudes/mias")
+    suspend fun misSolicitudes(): List<SolicitudDto>
+
+    @POST("productos")
+    suspend fun crearProducto(@Body datos: ProductoRequestDto): ProductoDto
+
+    @PUT("productos/{id}")
+    suspend fun actualizarProducto(@Path("id") id: Int, @Body datos: ProductoRequestDto): ProductoDto
+
+    @DELETE("productos/{id}")
+    suspend fun eliminarProducto(@Path("id") id: Int): Response<Unit>
 
     @GET("solicitudes")
     suspend fun listarSolicitudes(): List<SolicitudDto>
