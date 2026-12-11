@@ -112,7 +112,8 @@ tasks.register<JacocoReport>("jacocoLogica") {
             "cl/duoc/albalab/viewmodel/**",
             "cl/duoc/albalab/repository/**",
             "cl/duoc/albalab/data/remote/**",
-            "cl/duoc/albalab/utils/FormatoClp*"
+            "cl/duoc/albalab/utils/FormatoClp*",
+            "cl/duoc/albalab/data/model/Usuario*"
         )
         exclude("**/*\$Companion*", "**/dto/**", "**/RedAlbaLab*", "**/R.class", "**/R$*.class", "**/BuildConfig*")
     }

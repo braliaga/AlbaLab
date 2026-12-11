@@ -59,6 +59,27 @@ object Validaciones {
     fun clave(valor: String): String? =
         if (valor.isBlank()) "Ingresa tu contraseña" else null
 
+    fun claveNueva(valor: String): String? =
+        if (valor.length >= 8 && valor.any { it.isLetter() } && valor.any { it.isDigit() }) null
+        else "Usa al menos 8 caracteres, con una letra y un número"
+
+    fun confirmacion(clave: String, repetida: String): String? =
+        if (clave == repetida) null else "Las contraseñas no coinciden"
+
+    fun codigo(valor: String): String? =
+        if (valor.length == 6 && valor.all { it.isDigit() }) null
+        else "Ingresa el código de 6 dígitos que te enviamos"
+
+    fun precio(valor: String): String? {
+        val n = valor.toIntOrNull()
+        return if (n != null && n >= 0) null else "Ingresa un precio entero en pesos, 0 o más"
+    }
+
+    fun telefonoOpcional(valor: String): String? = if (valor.isEmpty()) null else telefono(valor)
+
+    fun descripcion(valor: String): String? =
+        if (valor.isBlank()) "La descripción no puede estar vacía" else null
+
     fun aceptaContacto(valor: Boolean): String? =
         if (valor) null else "Debes aceptar que te contactemos para enviar el registro"
 
