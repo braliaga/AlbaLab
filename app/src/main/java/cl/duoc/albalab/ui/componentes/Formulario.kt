@@ -1,6 +1,14 @@
 package cl.duoc.albalab.ui.componentes
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,6 +85,28 @@ fun MensajeError(mensaje: String?) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(start = 8.dp)
             )
+        }
+    }
+}
+
+// Botón que cambia su texto por un indicador mientras `cargando` (mismo patrón que el envío de Registro).
+@Composable
+fun BotonCargando(texto: String, cargando: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onClick, enabled = !cargando, modifier = modifier.fillMaxWidth()) {
+        AnimatedContent(
+            targetState = cargando,
+            transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+            label = "botonCargando"
+        ) { enCurso ->
+            if (enCurso) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            } else {
+                Text(texto)
+            }
         }
     }
 }

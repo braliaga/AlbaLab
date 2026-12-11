@@ -64,7 +64,7 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PantallaRegistro(
-    onVerRegistros: () -> Unit,
+    onVerCuenta: () -> Unit,
     modifier: Modifier = Modifier,
     vm: RegistroViewModel = viewModel(factory = RegistroViewModel.Factory)
 ) {
@@ -252,7 +252,7 @@ fun PantallaRegistro(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-                Button(onClick = onVerRegistros) { Text("Ver registros") }
+                Button(onClick = onVerCuenta) { Text("Ver mis solicitudes") }
             }
         }
     }

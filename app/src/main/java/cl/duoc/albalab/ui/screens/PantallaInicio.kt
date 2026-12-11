@@ -49,7 +49,7 @@ fun PantallaInicio(
     onVerProgramas: () -> Unit,
     onVerCatalogo: () -> Unit,
     onQuieroColaborar: () -> Unit,
-    onVerRegistros: () -> Unit,
+    onVerCuenta: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val esHorizontal = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -85,7 +85,7 @@ fun PantallaInicio(
                         onVerProgramas = onVerProgramas,
                         onVerCatalogo = onVerCatalogo,
                         onQuieroColaborar = onQuieroColaborar,
-                        onVerRegistros = onVerRegistros
+                        onVerCuenta = onVerCuenta
                     )
                 }
             }
@@ -103,7 +103,7 @@ fun PantallaInicio(
                     onVerProgramas = onVerProgramas,
                     onVerCatalogo = onVerCatalogo,
                     onQuieroColaborar = onQuieroColaborar,
-                    onVerRegistros = onVerRegistros
+                    onVerCuenta = onVerCuenta
                 )
             }
         }
@@ -209,7 +209,7 @@ private fun BloqueAcciones(
     onVerProgramas: () -> Unit,
     onVerCatalogo: () -> Unit,
     onQuieroColaborar: () -> Unit,
-    onVerRegistros: () -> Unit
+    onVerCuenta: () -> Unit
 ) {
     FilledTonalButton(onClick = onVerProgramas, modifier = Modifier.fillMaxWidth().aparecer(4)) {
         Icon(Icons.Default.Info, contentDescription = "Programas")
@@ -237,7 +237,7 @@ private fun BloqueAcciones(
         Text("Quiero Colaborar")
     }
 
-    TextButton(onClick = onVerRegistros, modifier = Modifier.aparecer(6)) {
-        Text("Ver registros (Equipo Vinculación)")
+    TextButton(onClick = onVerCuenta, modifier = Modifier.aparecer(6)) {
+        Text("Mi cuenta")
     }
 }
