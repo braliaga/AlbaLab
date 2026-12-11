@@ -28,7 +28,7 @@ class RegistroRepositoryTest {
         dao = FakeRegistroDao()
         api = mockk()
         repo = RegistroRepository(dao, api)
-        Sesion.iniciar("token", "Gestor")
+        Sesion.iniciar("token", Fixtures.gestor())
     }
 
     @After

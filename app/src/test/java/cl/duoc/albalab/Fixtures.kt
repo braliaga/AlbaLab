@@ -4,7 +4,9 @@ import cl.duoc.albalab.data.model.ContactoPreferido
 import cl.duoc.albalab.data.model.EstadoSolicitud
 import cl.duoc.albalab.data.model.RegistroInteres
 import cl.duoc.albalab.data.model.TipoAyuda
+import cl.duoc.albalab.data.model.Usuario
 import cl.duoc.albalab.data.remote.dto.SolicitudDto
+import cl.duoc.albalab.data.remote.dto.UsuarioDto
 import java.util.Calendar
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
@@ -52,6 +54,11 @@ object Fixtures {
         fotoPath = r.fotoPath,
         estado = r.estado.name
     )
+
+    fun gestor() = Usuario.GestorVinculacion(2, "gestor@albalab.cl", "Equipo de Vinculación", null)
+
+    fun usuarioDto(rol: String = "COLABORADOR", id: Long = 5, telefono: String? = null) =
+        UsuarioDto(id, "ana@mail.cl", "Ana Pérez", telefono, rol)
 
     fun httpError(codigo: Int, cuerpo: String = "") =
         HttpException(Response.error<Any>(codigo, cuerpo.toResponseBody()))

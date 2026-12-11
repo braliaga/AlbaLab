@@ -43,7 +43,7 @@ class RegistrosViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         dao = FakeRegistroDao()
         api = mockk()
-        Sesion.iniciar("token", "Gestor")
+        Sesion.iniciar("token", Fixtures.gestor())
     }
 
     @After
