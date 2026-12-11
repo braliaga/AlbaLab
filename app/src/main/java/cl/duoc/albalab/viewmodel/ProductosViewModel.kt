@@ -19,6 +19,8 @@ data class ProductosState(
     val productos: List<ProductoCatalogo> = emptyList(),
     val cargando: Boolean = false,
     val error: String? = null,
+    // Suma 1 por cada eliminación exitosa: la UI lo observa para refrescar Catálogo e Inicio.
+    val eliminados: Int = 0,
     val sesionExpirada: Boolean = false
 )
 
@@ -44,7 +46,7 @@ class ProductosViewModel(private val repo: ContenidoRepository) : ViewModel() {
         _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
             repo.eliminarProducto(id)
-                .onSuccess { _estado.update { s -> s.copy(cargando = false, productos = s.productos.filterNot { it.id == id }) } }
+                .onSuccess { _estado.update { s -> s.copy(cargando = false, productos = s.productos.filterNot { it.id == id }, eliminados = s.eliminados + 1) } }
                 .onFailure { e -> _estado.update { it.copy(cargando = false, error = e.mensaje(), sesionExpirada = e.esSesionExpirada) } }
         }
     }

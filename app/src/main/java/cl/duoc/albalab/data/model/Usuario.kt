@@ -1,6 +1,11 @@
 package cl.duoc.albalab.data.model
 
-enum class Rol { COLABORADOR, GESTOR_VINCULACION, EDITOR_CONTENIDOS, ADMIN }
+enum class Rol(val etiqueta: String) {
+    COLABORADOR("Colaborador"),
+    GESTOR_VINCULACION("Gestor de vinculación"),
+    EDITOR_CONTENIDOS("Editor de contenidos"),
+    ADMIN("Administrador")
+}
 
 enum class Permiso { VER_MIS_SOLICITUDES, GESTIONAR_SOLICITUDES, EDITAR_CATALOGO, ADMINISTRAR_USUARIOS }
 

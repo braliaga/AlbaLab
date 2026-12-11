@@ -36,6 +36,8 @@ class EdicionProductoViewModel(private val repo: ContenidoRepository) : ViewMode
     val estado: StateFlow<EdicionProductoState> = _estado.asStateFlow()
 
     fun cargar(id: Int) {
+        // Tras rotar, la UI vuelve a llamar cargar: no se pisa lo que el usuario ya estaba editando.
+        if (_estado.value.id == id) return
         _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
             repo.productos()

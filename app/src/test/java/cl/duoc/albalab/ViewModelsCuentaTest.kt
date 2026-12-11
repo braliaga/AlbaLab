@@ -289,6 +289,7 @@ class ViewModelsCuentaTest {
         vm.eliminar(1)
 
         assertEquals(listOf(2), vm.estado.value.productos.map { it.id })
+        assertEquals(1, vm.estado.value.eliminados)
     }
 
     @Test
@@ -321,6 +322,19 @@ class ViewModelsCuentaTest {
 
         assertTrue(vm.estado.value.guardadoOk)
         coVerify { api.crearProducto(match { it.imagenUrl == null && it.precioClp == 1000 }) }
+    }
+
+    @Test
+    fun edicionProductoNoRecargaSiYaEstaCargado() {
+        coEvery { api.productos() } returns listOf(ProductoDto(1, "A", "d", 10, null))
+        val vm = EdicionProductoViewModel(ContenidoRepository(api))
+
+        vm.cargar(1)
+        vm.onNombre("Editado")
+        vm.cargar(1)
+
+        assertEquals("Editado", vm.estado.value.nombre)
+        coVerify(exactly = 1) { api.productos() }
     }
 
     @Test
