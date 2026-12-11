@@ -215,7 +215,7 @@ Cada pantalla tiene un ViewModel que expone un `StateFlow` de solo lectura (`Mut
 
 ## 10. Trabajo colaborativo
 
-- **Tablero Trello:** <<LINK TRELLO>>
+- **Tablero Trello:** <https://trello.com/b/K9yI3OXp/albalab-app-movil>
 - **Repositorio de la app:** <https://github.com/braliaga/AlbaLab> · **Repositorio del backend:** <https://github.com/braliaga/AlbaLab-backend>
 - **Ramas y PR:** se trabaja una rama por funcionalidad (`feat/biometria`, `feat/rotacion`, `a/fase2-marca-ui`, `a/integracion-backend`, `a/roles-y-cuentas`, entre otras) y se integra a `main` con Pull Request. Los PR integrados se ven con `git log --merges --oneline`. El backend sigue el mismo flujo (`a/microservicios`, `a/roles-y-cuentas`).
 - **Commits por persona:** `git shortlog -sne --all`. El archivo [`.mailmap`](.mailmap) unifica las identidades de Paulo Catalán que aparecían con distinto nombre pero el mismo correo.
