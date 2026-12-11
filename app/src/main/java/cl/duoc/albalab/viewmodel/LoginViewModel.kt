@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import cl.duoc.albalab.data.remote.RedAlbaLab
+import cl.duoc.albalab.data.model.Usuario
 import cl.duoc.albalab.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,10 +20,12 @@ data class LoginState(
     val errorPassword: String? = null,
     val cargando: Boolean = false,
     val error: String? = null,
-    val ingresoOk: Boolean = false
+    val ingresoOk: Boolean = false,
+    // Quién entró: la UI enruta según usuario.secciones / usuario.requiereBiometria.
+    val usuario: Usuario? = null
 )
 
-// Login del gestor de vinculación contra ms-auth. Las reglas de cada campo viven en Validaciones.
+// Login de cualquier rol contra ms-auth. Las reglas de cada campo viven en Validaciones.
 class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
     private val _estado = MutableStateFlow(LoginState())
     val estado: StateFlow<LoginState> = _estado.asStateFlow()
@@ -45,14 +47,14 @@ class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
         _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
             auth.login(s.email, s.password)
-                .onSuccess { _estado.update { it.copy(cargando = false, ingresoOk = true, password = "") } }
+                .onSuccess { u -> _estado.update { it.copy(cargando = false, ingresoOk = true, usuario = u, password = "") } }
                 .onFailure { e -> _estado.update { it.copy(cargando = false, error = e.mensaje()) } }
         }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { LoginViewModel(AuthRepository(RedAlbaLab.api)) }
+            initializer { LoginViewModel(autenticacion()) }
         }
     }
 }

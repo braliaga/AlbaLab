@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -50,7 +51,7 @@ class LoginYContenidoViewModelTest {
     // ---------- Login ----------
     @Test
     fun loginConCamposVaciosMarcaErroresYNoLlamaAlServidor() {
-        val vm = LoginViewModel(AuthRepository(api))
+        val vm = LoginViewModel(AuthRepository(api, FakeRegistroDao()))
 
         vm.ingresar()
 
@@ -62,8 +63,8 @@ class LoginYContenidoViewModelTest {
     @Test
     fun loginCorrectoGuardaElTokenEnLaSesion() {
         coEvery { api.login(LoginDto("gestor@albalab.cl", "Alba2026!")) } returns
-            TokenDto("jwt-123", "gestor@albalab.cl", "Equipo de Vinculación", 3600)
-        val vm = LoginViewModel(AuthRepository(api))
+            TokenDto("jwt-123", "gestor@albalab.cl", "Equipo de Vinculación", "GESTOR_VINCULACION", 3600)
+        val vm = LoginViewModel(AuthRepository(api, FakeRegistroDao()))
 
         vm.onEmail(" gestor@albalab.cl ")
         vm.onPassword("Alba2026!")
@@ -79,7 +80,7 @@ class LoginYContenidoViewModelTest {
     fun loginConClaveIncorrectaMuestraElMensajeDelServidor() {
         coEvery { api.login(any()) } throws
             Fixtures.httpError(401, """{"message":"Correo o contraseña incorrectos"}""")
-        val vm = LoginViewModel(AuthRepository(api))
+        val vm = LoginViewModel(AuthRepository(api, FakeRegistroDao()))
 
         vm.onEmail("gestor@albalab.cl")
         vm.onPassword("mala")
@@ -91,10 +92,10 @@ class LoginYContenidoViewModelTest {
     }
 
     @Test
-    fun cerrarSesionBorraElToken() {
-        Sesion.iniciar("t", "Gestor")
+    fun cerrarSesionBorraElToken() = runTest {
+        Sesion.iniciar("t", Fixtures.gestor())
 
-        AuthRepository(api).cerrarSesion()
+        AuthRepository(api, FakeRegistroDao()).cerrarSesion()
 
         assertNull(Sesion.token)
     }

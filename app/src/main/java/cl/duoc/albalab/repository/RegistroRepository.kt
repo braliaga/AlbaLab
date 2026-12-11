@@ -5,14 +5,12 @@ import cl.duoc.albalab.data.model.ContactoPreferido
 import cl.duoc.albalab.data.model.EstadoSolicitud
 import cl.duoc.albalab.data.model.RegistroInteres
 import cl.duoc.albalab.data.remote.ApiAlbaLab
-import cl.duoc.albalab.data.remote.ErrorApi
-import cl.duoc.albalab.data.remote.Sesion
 import cl.duoc.albalab.data.remote.dto.CambioEstadoDto
 import cl.duoc.albalab.data.remote.dto.SolicitudRequestDto
 import cl.duoc.albalab.data.remote.dto.SolicitudUpdateDto
+import cl.duoc.albalab.data.remote.exigirExito
 import cl.duoc.albalab.data.remote.llamarApi
 import kotlinx.coroutines.flow.Flow
-import retrofit2.HttpException
 
 // ms-vinculacion es la fuente de verdad; Room guarda una copia para mostrar la lista al instante y sin conexión.
 class RegistroRepository(private val dao: RegistroDao, private val api: ApiAlbaLab) {
@@ -29,9 +27,14 @@ class RegistroRepository(private val dao: RegistroDao, private val api: ApiAlbaL
     }
 
     // GET /solicitudes: reemplaza la caché por la lista del servidor.
-    suspend fun refrescar(): Result<Unit> = llamarGestor {
+    suspend fun refrescar(): Result<Unit> = llamarApi {
         val lista = api.listarSolicitudes().map { conFotoLocal(it.aModelo()) }
         dao.reemplazarTodos(lista)
+    }
+
+    // GET /solicitudes/mias (colaborador): solo lectura, no toca la caché Room del gestor.
+    suspend fun misSolicitudes(): Result<List<RegistroInteres>> = llamarApi {
+        api.misSolicitudes().map { it.aModelo() }
     }
 
     suspend fun actualizar(
@@ -39,28 +42,24 @@ class RegistroRepository(private val dao: RegistroDao, private val api: ApiAlbaL
         telefono: String,
         contacto: ContactoPreferido,
         recibeNovedades: Boolean
-    ): Result<RegistroInteres> = llamarGestor {
+    ): Result<RegistroInteres> = llamarApi {
         val dto = api.actualizarSolicitud(id, SolicitudUpdateDto(telefono, contacto.name, recibeNovedades))
         conFotoLocal(dto.aModelo()).also { dao.insertar(it) }
     }
 
     suspend fun cambiarEstado(id: Int, estado: EstadoSolicitud, observacion: String?): Result<RegistroInteres> =
-        llamarGestor {
+        llamarApi {
             val dto = api.cambiarEstado(id, CambioEstadoDto(estado.name, observacion))
             conFotoLocal(dto.aModelo()).also { dao.insertar(it) }
         }
 
-    suspend fun eliminar(id: Int): Result<Unit> = llamarGestor {
+    suspend fun eliminar(id: Int): Result<Unit> = llamarApi {
         val respuesta = api.eliminarSolicitud(id)
-        if (!respuesta.isSuccessful) throw HttpException(respuesta)
+        respuesta.exigirExito()
         dao.eliminar(id)
     }
 
     // La foto solo existe en el teléfono que la tomó: si el servidor no la trae, se conserva la de la caché.
     private suspend fun conFotoLocal(r: RegistroInteres): RegistroInteres =
         if (r.fotoPath != null) r else r.copy(fotoPath = dao.obtenerPorId(r.id)?.fotoPath)
-
-    // Las operaciones de gestión exigen JWT: si el gateway responde 401, la sesión se cierra para volver al login.
-    private suspend fun <T> llamarGestor(bloque: suspend () -> T): Result<T> =
-        llamarApi(bloque).onFailure { if (it is ErrorApi.NoAutorizado) Sesion.cerrar() }
 }

@@ -292,7 +292,7 @@ fun EtiquetaEstado(estado: EstadoSolicitud) {
 }
 
 @Composable
-private fun EstadoVacio(
+internal fun EstadoVacio(
     icono: ImageVector,
     titulo: String,
     texto: String,

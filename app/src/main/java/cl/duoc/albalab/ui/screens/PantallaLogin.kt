@@ -1,21 +1,15 @@
 package cl.duoc.albalab.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -26,15 +20,18 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.duoc.albalab.ui.componentes.BotonCargando
 import cl.duoc.albalab.ui.componentes.CampoValidado
 import cl.duoc.albalab.ui.componentes.ContenedorPantalla
 import cl.duoc.albalab.ui.componentes.MensajeError
 import cl.duoc.albalab.viewmodel.LoginViewModel
 
-// Segundo paso para entrar a "Mis registros": después de la biometría, el gestor ingresa con su cuenta (JWT).
+// Ingreso de cualquier rol: la pantalla Cuenta decide después qué secciones mostrar.
 @Composable
 fun PantallaLogin(
     onIngreso: () -> Unit,
+    onCrearCuenta: () -> Unit,
+    onRecuperar: () -> Unit,
     modifier: Modifier = Modifier,
     vm: LoginViewModel = viewModel(factory = LoginViewModel.Factory)
 ) {
@@ -51,14 +48,14 @@ fun PantallaLogin(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
-            Icons.Filled.Lock,
+            Icons.Filled.AccountCircle,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(40.dp)
         )
-        Text("Acceso equipo de vinculación", style = MaterialTheme.typography.headlineSmall)
+        Text("Ingresa a tu cuenta", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Ingresa con tu cuenta de gestor para revisar y gestionar las solicitudes.",
+            "Revisa tus solicitudes o gestiona la plataforma según tu rol.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -83,29 +80,15 @@ fun PantallaLogin(
 
         MensajeError(s.error)
 
-        Button(
+        BotonCargando(
+            texto = "Ingresar",
+            cargando = s.cargando,
             onClick = {
                 foco.clearFocus()
                 vm.ingresar()
-            },
-            enabled = !s.cargando,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            AnimatedContent(
-                targetState = s.cargando,
-                transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
-                label = "botonIngresar"
-            ) { cargando ->
-                if (cargando) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text("Ingresar")
-                }
             }
-        }
+        )
+        TextButton(onClick = onCrearCuenta) { Text("Crear cuenta") }
+        TextButton(onClick = onRecuperar) { Text("¿Olvidaste tu contraseña?") }
     }
 }

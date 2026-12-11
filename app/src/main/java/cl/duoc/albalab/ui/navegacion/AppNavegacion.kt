@@ -26,7 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,11 +62,21 @@ import cl.duoc.albalab.ui.screens.PantallaEditarRegistro
 import cl.duoc.albalab.data.remote.Sesion
 import cl.duoc.albalab.ui.screens.PantallaInicio
 import cl.duoc.albalab.ui.screens.PantallaLogin
+import cl.duoc.albalab.ui.screens.PantallaCuenta
+import cl.duoc.albalab.ui.screens.PantallaEditarProducto
+import cl.duoc.albalab.ui.screens.PantallaGestionCatalogo
 import cl.duoc.albalab.ui.screens.PantallaMisRegistros
+import cl.duoc.albalab.ui.screens.PantallaMisSolicitudes
+import cl.duoc.albalab.ui.screens.PantallaPerfil
+import cl.duoc.albalab.ui.screens.PantallaRecuperar
+import cl.duoc.albalab.ui.screens.PantallaRegistroUsuario
+import cl.duoc.albalab.ui.screens.PantallaUsuarios
 import cl.duoc.albalab.ui.screens.PantallaProgramas
 import cl.duoc.albalab.ui.screens.PantallaRegistro
 import cl.duoc.albalab.utils.autenticarConBiometria
+import cl.duoc.albalab.data.model.Seccion
 import cl.duoc.albalab.viewmodel.ContenidoViewModel
+import cl.duoc.albalab.viewmodel.ProductosViewModel
 
 object Rutas {
     const val INICIO = "inicio"
@@ -76,19 +86,28 @@ object Rutas {
     const val REGISTROS = "registros"
     const val EDITAR = "editar/{id}"
     const val LOGIN = "login"
+    const val CUENTA = "cuenta"
+    const val PERFIL = "perfil"
+    const val MIS_SOLICITUDES = "mis-solicitudes"
+    const val GESTION_CATALOGO = "gestion-catalogo"
+    // id opcional: sin id es un producto nuevo.
+    const val PRODUCTO = "producto?id={id}"
+    const val USUARIOS = "usuarios"
+    const val REGISTRO_USUARIO = "registro-usuario"
+    const val RECUPERAR = "recuperar"
 }
 
 private const val PERMISO_RED_LOCAL = "android.permission.ACCESS_LOCAL_NETWORK"
 
 private data class Destino(val ruta: String, val etiqueta: String, val icono: ImageVector)
 
-// Pestañas de la barra inferior (o del rail en horizontal). EDITAR no es pestaña: es hija de REGISTROS.
+// Pestañas de la barra inferior (o del rail en horizontal). Las demás rutas son hijas de Cuenta o de Login.
 private val destinos = listOf(
     Destino(Rutas.INICIO, "Inicio", Icons.Filled.Home),
     Destino(Rutas.PROGRAMAS, "Programas", Icons.Filled.VolunteerActivism),
     Destino(Rutas.CATALOGO, "Catálogo", Icons.Filled.Storefront),
     Destino(Rutas.REGISTRO, "Colaborar", Icons.Filled.Favorite),
-    Destino(Rutas.REGISTROS, "Registros", Icons.Filled.Lock)
+    Destino(Rutas.CUENTA, "Cuenta", Icons.Filled.Person)
 )
 private val rutasPestana = destinos.map { it.ruta }.toSet()
 
@@ -107,7 +126,7 @@ fun AppNavegacion() {
     val esHorizontal = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     // El contenido informativo (ms-contenidos + APIs externas) se comparte entre Inicio, Programas y Catálogo.
-    // Registro, MisRegistros, Editar y Login crean su propio ViewModel dentro de cada pantalla.
+    // El resto de las pantallas crean su propio ViewModel dentro de cada pantalla.
     val contenidoViewModel: ContenidoViewModel = viewModel(factory = ContenidoViewModel.Factory)
     val contenidoState by contenidoViewModel.uiState.collectAsState()
 
@@ -133,7 +152,7 @@ fun AppNavegacion() {
         }
     }
 
-    // Login del gestor. Desde una pantalla de gestión (sesión expirada) limpia la pila para no volver atrás a ella.
+    // Desde una pantalla de gestión (sesión expirada) limpia la pila para no volver atrás a ella.
     fun irALogin() {
         navController.navigate(Rutas.LOGIN) {
             popUpTo(Rutas.INICIO)
@@ -141,18 +160,57 @@ fun AppNavegacion() {
         }
     }
 
-    // Único camino a REGISTROS: biometría del dispositivo y, si no hay sesión, login con la cuenta del gestor (JWT).
-    fun irARegistros() {
-        if (rutaActual == Rutas.REGISTROS) return
-        val activity = contexto as? FragmentActivity ?: return
-        autenticarConBiometria(
-            activity = activity,
-            onExito = { if (Sesion.activa) navegarA(Rutas.REGISTROS) else irALogin() },
-            onError = { mensaje -> Toast.makeText(contexto, mensaje, Toast.LENGTH_SHORT).show() }
-        )
+    // Sin restoreState: así Cuenta nunca resucita pantallas hijas de una sesión anterior.
+    fun irACuenta() {
+        navController.navigate(Rutas.CUENTA) {
+            popUpTo(Rutas.INICIO)
+            launchSingleTop = true
+        }
     }
 
-    fun alTocarPestana(ruta: String) = if (ruta == Rutas.REGISTROS) irARegistros() else navegarA(ruta)
+    fun alTocarPestana(ruta: String) =
+        if (ruta != Rutas.CUENTA) navegarA(ruta) else if (Sesion.activa) irACuenta() else irALogin()
+
+    // Atajo de Inicio y Registro: quien ya tiene solicitudes propias las ve; el resto pasa por Cuenta (o Login).
+    fun verMiActividad() {
+        if (Sesion.usuario?.secciones?.contains(Seccion.MIS_SOLICITUDES) == true) {
+            navController.navigate(Rutas.MIS_SOLICITUDES) { launchSingleTop = true }
+        } else {
+            alTocarPestana(Rutas.CUENTA)
+        }
+    }
+
+    // Cada tarjeta de Cuenta abre su ruta. Registros pide biometría si el usuario la requiere.
+    fun abrirSeccion(seccion: Seccion) {
+        val ruta = when (seccion) {
+            Seccion.PERFIL -> Rutas.PERFIL
+            Seccion.MIS_SOLICITUDES -> Rutas.MIS_SOLICITUDES
+            Seccion.REGISTROS -> Rutas.REGISTROS
+            Seccion.CATALOGO -> Rutas.GESTION_CATALOGO
+            Seccion.USUARIOS -> Rutas.USUARIOS
+        }
+        val abrir = { navController.navigate(ruta) { launchSingleTop = true } }
+        if (seccion == Seccion.REGISTROS && Sesion.usuario?.requiereBiometria == true) {
+            val activity = contexto as? FragmentActivity ?: return
+            autenticarConBiometria(
+                activity = activity,
+                onExito = { abrir() },
+                onError = { mensaje -> Toast.makeText(contexto, mensaje, Toast.LENGTH_SHORT).show() }
+            )
+        } else {
+            abrir()
+        }
+    }
+
+    // Quien llega a una ruta sin la sección (o sin sesión) es redirigido. El backend sigue siendo quien autoriza.
+    @Composable
+    fun Protegida(seccion: Seccion, contenido: @Composable () -> Unit) {
+        if (Sesion.usuario?.secciones?.contains(seccion) == true) {
+            contenido()
+        } else {
+            LaunchedEffect(Unit) { if (Sesion.activa) irACuenta() else irALogin() }
+        }
+    }
 
     val tituloActual = when (rutaActual) {
         Rutas.INICIO -> "Alba Lab"
@@ -161,7 +219,15 @@ fun AppNavegacion() {
         Rutas.REGISTRO -> "Quiero Colaborar"
         Rutas.REGISTROS -> "Mis Registros"
         Rutas.EDITAR -> "Editar Registro"
-        Rutas.LOGIN -> "Ingreso gestor"
+        Rutas.LOGIN -> "Ingresar"
+        Rutas.CUENTA -> "Mi cuenta"
+        Rutas.PERFIL -> "Mi perfil"
+        Rutas.MIS_SOLICITUDES -> "Mis solicitudes"
+        Rutas.GESTION_CATALOGO -> "Gestión del catálogo"
+        Rutas.PRODUCTO -> if ((navBackStackEntry?.arguments?.getInt("id") ?: -1) < 0) "Producto nuevo" else "Editar producto"
+        Rutas.USUARIOS -> "Usuarios"
+        Rutas.REGISTRO_USUARIO -> "Crear cuenta"
+        Rutas.RECUPERAR -> "Recuperar contraseña"
         else -> "Alba Lab"
     }
 
@@ -254,7 +320,7 @@ fun AppNavegacion() {
                         onVerProgramas = { navegarA(Rutas.PROGRAMAS) },
                         onVerCatalogo = { navegarA(Rutas.CATALOGO) },
                         onQuieroColaborar = { navegarA(Rutas.REGISTRO) },
-                        onVerRegistros = { irARegistros() }
+                        onVerCuenta = { verMiActividad() }
                     )
                 }
                 composable(Rutas.PROGRAMAS) {
@@ -270,31 +336,100 @@ fun AppNavegacion() {
                     )
                 }
                 composable(Rutas.REGISTRO) {
-                    PantallaRegistro(onVerRegistros = { irARegistros() })
+                    PantallaRegistro(onVerCuenta = { verMiActividad() })
                 }
                 composable(Rutas.REGISTROS) {
-                    PantallaMisRegistros(
-                        onEditar = { id -> navController.navigate("editar/$id") },
-                        onSesionExpirada = { irALogin() }
-                    )
+                    Protegida(Seccion.REGISTROS) {
+                        PantallaMisRegistros(
+                            onEditar = { id -> navController.navigate("editar/$id") },
+                            onSesionExpirada = { irALogin() }
+                        )
+                    }
                 }
                 composable(
                     route = Rutas.EDITAR,
                     arguments = listOf(navArgument("id") { type = NavType.IntType })
                 ) {
-                    // El id llega a EdicionViewModel por SavedStateHandle.
-                    PantallaEditarRegistro(
-                        onVolver = { navController.navigateUp() },
-                        onSesionExpirada = { irALogin() }
-                    )
+                    Protegida(Seccion.REGISTROS) {
+                        // El id llega a EdicionViewModel por SavedStateHandle.
+                        PantallaEditarRegistro(
+                            onVolver = { navController.navigateUp() },
+                            onSesionExpirada = { irALogin() }
+                        )
+                    }
                 }
                 composable(Rutas.LOGIN) {
                     PantallaLogin(
-                        onIngreso = {
-                            navController.popBackStack()
-                            navegarA(Rutas.REGISTROS)
-                        }
+                        onIngreso = { irACuenta() },
+                        onCrearCuenta = { navController.navigate(Rutas.REGISTRO_USUARIO) },
+                        onRecuperar = { navController.navigate(Rutas.RECUPERAR) }
                     )
+                }
+                composable(Rutas.REGISTRO_USUARIO) {
+                    PantallaRegistroUsuario(onVolverALogin = { navController.navigateUp() })
+                }
+                composable(Rutas.RECUPERAR) {
+                    PantallaRecuperar(onTerminar = { navController.navigateUp() })
+                }
+                composable(Rutas.CUENTA) {
+                    val usuario = Sesion.usuario
+                    if (usuario != null) {
+                        PantallaCuenta(usuario = usuario, onAbrir = { abrirSeccion(it) })
+                    } else {
+                        LaunchedEffect(Unit) { irALogin() }
+                    }
+                }
+                composable(Rutas.PERFIL) {
+                    Protegida(Seccion.PERFIL) {
+                        PantallaPerfil(
+                            onSesionExpirada = { irALogin() },
+                            onSesionCerrada = { navController.popBackStack(Rutas.INICIO, inclusive = false) }
+                        )
+                    }
+                }
+                composable(Rutas.MIS_SOLICITUDES) {
+                    Protegida(Seccion.MIS_SOLICITUDES) {
+                        PantallaMisSolicitudes(
+                            onQuieroColaborar = { navegarA(Rutas.REGISTRO) },
+                            onSesionExpirada = { irALogin() }
+                        )
+                    }
+                }
+                composable(Rutas.GESTION_CATALOGO) {
+                    Protegida(Seccion.CATALOGO) {
+                        PantallaGestionCatalogo(
+                            onAgregar = { navController.navigate("producto") },
+                            onEditar = { id -> navController.navigate("producto?id=$id") },
+                            onCatalogoCambio = { contenidoViewModel.cargar() },
+                            onSesionExpirada = { irALogin() }
+                        )
+                    }
+                }
+                composable(
+                    route = Rutas.PRODUCTO,
+                    arguments = listOf(navArgument("id") { type = NavType.IntType; defaultValue = -1 })
+                ) { entrada ->
+                    Protegida(Seccion.CATALOGO) {
+                        // La lista de gestión sigue en la pila: se le pide recargarse para mostrar el cambio.
+                        val lista: ProductosViewModel = viewModel(
+                            viewModelStoreOwner = navController.getBackStackEntry(Rutas.GESTION_CATALOGO),
+                            factory = ProductosViewModel.Factory
+                        )
+                        PantallaEditarProducto(
+                            id = entrada.arguments?.getInt("id")?.takeIf { it >= 0 },
+                            onGuardado = {
+                                lista.cargar()
+                                contenidoViewModel.cargar()
+                                navController.navigateUp()
+                            },
+                            onSesionExpirada = { irALogin() }
+                        )
+                    }
+                }
+                composable(Rutas.USUARIOS) {
+                    Protegida(Seccion.USUARIOS) {
+                        PantallaUsuarios(onSesionExpirada = { irALogin() })
+                    }
                 }
             }
         }

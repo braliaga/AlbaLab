@@ -9,6 +9,7 @@ import cl.duoc.albalab.data.model.ProductoCatalogo
 import cl.duoc.albalab.data.model.ProgramaInfo
 import cl.duoc.albalab.data.model.RegistroInteres
 import cl.duoc.albalab.data.model.TipoAyuda
+import cl.duoc.albalab.data.model.Usuario
 
 // ---------- ms-vinculacion ----------
 data class SolicitudDto(
@@ -80,7 +81,23 @@ data class CambioEstadoDto(val estado: String, val observacion: String?)
 // ---------- ms-auth ----------
 data class LoginDto(val email: String, val password: String)
 
-data class TokenDto(val token: String, val email: String, val nombre: String, val expiraEnSegundos: Long)
+data class TokenDto(val token: String, val email: String, val nombre: String, val rol: String, val expiraEnSegundos: Long)
+
+data class UsuarioDto(val id: Long, val email: String, val nombre: String, val telefono: String?, val rol: String) {
+    fun aModelo() = Usuario.desde(rol, id, email, nombre, telefono)
+}
+
+data class RegistroUsuarioDto(val email: String, val nombre: String, val password: String)
+
+data class RecuperarDto(val email: String)
+
+data class RestablecerDto(val email: String, val codigo: String, val nuevaPassword: String)
+
+data class PerfilDto(val nombre: String, val telefono: String?)
+
+data class CambioClaveDto(val actual: String, val nueva: String)
+
+data class CambioRolDto(val rol: String)
 
 // ---------- ms-contenidos ----------
 data class ProgramaDto(val id: Int, val titulo: String, val resumen: String, val detalle: String) {
@@ -94,6 +111,8 @@ data class CasoExitoDto(val id: Int, val alias: String, val historia: String, va
 data class ProductoDto(val id: Int, val nombre: String, val descripcion: String, val precioClp: Int, val imagenUrl: String?) {
     fun aModelo() = ProductoCatalogo(id, nombre, descripcion, precioClp, imagenUrl.orEmpty())
 }
+
+data class ProductoRequestDto(val nombre: String, val descripcion: String, val precioClp: Int, val imagenUrl: String?)
 
 data class IndicadorDto(val id: Int, val cifra: String, val etiqueta: String) {
     fun aModelo() = IndicadorImpacto(cifra, etiqueta)
